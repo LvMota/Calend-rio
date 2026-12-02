@@ -1,7 +1,7 @@
 // Service worker: deixa a app abrir sem internet.
 // HTML: tenta a rede primeiro (para apanhar atualizações) e usa a cópia guardada se estiver offline.
 // Só trata pedidos GET do próprio site; Google Fonts e outros domínios passam sem ser tocados.
-var CACHE = "calendario-v1";
+var CACHE = "calendario-v2";
 var BASE = new URL("./", self.location).href;
 var FILES = ["./", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
