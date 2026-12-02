@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="pt-PT"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Calendário & Notas</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="theme-color" content="#2f6feb"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Calendário"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
@@ -915,6 +915,85 @@ var _r0=render;render=function(){_r0.apply(this,arguments);hrender()};
 setInterval(function(){if(document.body.classList.contains("hm")){greet();hrender()}},60000);
 
 render();
+
+/* ===== Lembretes: exporta um ficheiro .ics com alarmes para o calendário do telemóvel (tudo local, nada sai do aparelho) ===== */
+(function(){
+var ps=document.querySelector("#p-s .setg");if(!ps)return;
+function el(t,a,txt){var e=document.createElement(t);if(a)for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+var btn=el("button",{"class":"setc",id:"c-ics",type:"button"});
+var ic=el("span",{"class":"ic",style:"color:#e8590c;background:color-mix(in srgb,#e8590c 18%,var(--card));font-size:24px"},"🔔");
+var tx=el("span",{"class":"tx"});tx.appendChild(el("b",null,"Lembretes no telemóvel"));
+btn.appendChild(ic);btn.appendChild(tx);ps.appendChild(btn);
+
+var pn=el("div",{"class":"panel",id:"p-ics",hidden:""});
+pn.appendChild(el("h2",{style:"text-transform:none"},"Lembretes no telemóvel"));
+pn.appendChild(el("div",{"class":"sum"},"Cria um ficheiro com os teus próximos eventos e alarmes. Ao abri-lo, o Calendário do telemóvel guarda-os e avisa-te à hora certa, mesmo com esta app fechada e sem internet."));
+function chk(id,lab,on){var l=el("label",{"class":"wsw",style:"margin:8px 0 0;padding:10px 12px"});var s=el("span");s.appendChild(el("b",null,lab));l.appendChild(s);var i=el("input",{type:"checkbox",id:id});i.checked=on;l.appendChild(i);return l}
+pn.appendChild(chk("ics-e","📌 Eventos, tarefas e pessoal",true));
+pn.appendChild(chk("ics-b","🎂 Aniversários",true));
+pn.appendChild(chk("ics-w","💼 Turnos de trabalho",false));
+var row=el("div",{"class":"xrow",style:"margin-top:12px"});
+function sel2(id,lab,opts,def){var l=el("label",null,lab);var s=el("select",{id:id});opts.forEach(function(o){var op=el("option",{value:o[0]},o[1]);if(o[0]===def)op.selected=true;s.appendChild(op)});l.appendChild(s);return l}
+row.appendChild(sel2("ics-n","Período",[["30","Próximos 30 dias"],["90","Próximos 90 dias"],["180","Próximos 6 meses"],["365","Próximo ano"]],"90"));
+row.appendChild(sel2("ics-a","Avisar",[["0","À hora"],["5","5 min antes"],["15","15 min antes"],["30","30 min antes"],["60","1 hora antes"],["1440","1 dia antes"]],"15"));
+pn.appendChild(row);
+pn.appendChild(el("div",{"class":"sum",style:"margin:0 0 10px"},"Dias sem hora (ex.: aniversários) avisam às 9h desse dia."));
+var go=el("button",{"class":"addb",id:"ics-go",type:"button",style:"width:100%"},"Adicionar ao calendário");pn.appendChild(go);
+var dlb=el("button",{"class":"rlk",id:"ics-dl",type:"button"},"Descarregar o ficheiro .ics");pn.appendChild(dlb);
+var im=el("div",{"class":"mkm",style:"min-height:18px;margin-top:6px"});pn.appendChild(im);
+pn.appendChild(el("div",{"class":"fnt"},"Se voltares a adicionar, o calendário pode mostrar entradas repetidas: apaga as antigas ou exporta só o período novo."));
+document.body.appendChild(pn);
+
+function hideI(){pn.hidden=true}
+btn.onclick=function(){closeP();im.textContent="";pn.hidden=false;$("bk").hidden=false;$("fab").hidden=true};
+$("bk").addEventListener("click",hideI);
+
+function esc(s){return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n")}
+var enc=window.TextEncoder?new TextEncoder():null;
+function blen(c){return enc?enc.encode(c).length:(c.length>1?4:2)}
+function fold(l){var out="",n=0;Array.from(l).forEach(function(c){var b=blen(c);if(n+b>74){out+="\r\n ";n=1}out+=c;n+=b});return out}
+function p2(n){return String(n).padStart(2,"0")}
+function dt(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())}
+function dtt(k,m){var d=pd(k);d.setMinutes(m);return dt(d)+"T"+p2(d.getHours())+p2(d.getMinutes())+"00"}
+function hsh(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function build(){
+ var wE=$("ics-e").checked,wB=$("ics-b").checked,wW=$("ics-w").checked,N=+$("ics-n").value,A=+$("ics-a").value;
+ var t0=new Date(),st0=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()),nowM=t0.getHours()*60+t0.getMinutes();
+ var z=new Date(),stamp=z.getUTCFullYear()+p2(z.getUTCMonth()+1)+p2(z.getUTCDate())+"T"+p2(z.getUTCHours())+p2(z.getUTCMinutes())+p2(z.getUTCSeconds())+"Z";
+ var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Calendario e Notas//PT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Calendário & Notas"],cnt=0;
+ for(var i=0;i<N;i++){
+  var d=new Date(st0.getFullYear(),st0.getMonth(),st0.getDate()+i),k=iso(d),xs;
+  try{xs=dayItems(k)}catch(e){xs=[]}
+  xs.forEach(function(x){
+   var it=x.it||{};if(x.hol)return;
+   if(x.bday){if(!wB)return}else if(x.sch){if(!wW)return}else{if(!wE)return;if(it.c==="w"&&!wW)return}
+   if(it.d)return;
+   var timed=it.s!=null;if(i===0&&timed&&it.s<nowM)return;
+   var title=String(it.t||"").trim();if(!title)return;
+   var uid="cal-"+k+"-"+hsh(title+"|"+(timed?it.s:"")+"|"+(x.bday?"b":x.sch?"w":"e"))+"@calendario-notas";
+   L.push("BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+stamp,"SUMMARY:"+esc(title));
+   if(timed){var e=it.e!=null&&it.e>it.s?it.e:it.s+30;L.push("DTSTART:"+dtt(k,it.s),"DTEND:"+dtt(k,e))}
+   else{var n2=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);L.push("DTSTART;VALUE=DATE:"+dt(d),"DTEND;VALUE=DATE:"+dt(n2),"TRANSP:TRANSPARENT")}
+   L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(title),"TRIGGER:"+(timed?(A?"-PT"+A+"M":"PT0M"):"PT9H"),"END:VALARM","END:VEVENT");cnt++;
+  });
+ }
+ L.push("END:VCALENDAR");
+ return {txt:L.map(fold).join("\r\n")+"\r\n",n:cnt};
+}
+var FN="calendario-lembretes.ics";
+function save(r){var bl=new Blob([r.txt],{type:"text/calendar;charset=utf-8"}),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=FN;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},2000)}
+function ok(r){im.textContent=r.n+(r.n===1?" lembrete pronto.":" lembretes prontos.")+" Abre o ficheiro e escolhe «Adicionar» no Calendário."}
+function mk(){var r=build();if(!r.n){im.textContent="Não há nada para lembrar neste período.";return null}return r}
+go.onclick=function(){var r=mk();if(!r)return;
+ try{var f=new File([r.txt],FN,{type:"text/calendar"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Lembretes"}).then(function(){ok(r)}).catch(function(e){if(e&&e.name==="AbortError")return;save(r);ok(r)});return}
+ }catch(e){}
+ save(r);ok(r)};
+dlb.onclick=function(){var r=mk();if(!r)return;save(r);ok(r)};
+})();
+
+/* ===== App instalável (PWA): regista o service worker para funcionar offline ===== */
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}
 })();
 </script>
 </body>
