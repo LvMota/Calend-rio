@@ -981,15 +981,17 @@ function build(){
  return {txt:L.map(fold).join("\r\n")+"\r\n",n:cnt};
 }
 var FN="calendario-lembretes.ics";
-function save(r){var bl=new Blob([r.txt],{type:"text/calendar;charset=utf-8"}),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=FN;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},2000)}
-function ok(r){im.textContent=r.n+(r.n===1?" lembrete pronto.":" lembretes prontos.")+" Abre o ficheiro e escolhe «Adicionar» no Calendário."}
+var UA=navigator.userAgent||"",isA=/Android/i.test(UA),isI=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+/* mime "text/calendar" abre o Calendário (iPhone); "application/octet-stream" só guarda o ficheiro */
+function save(r,mime){var bl=new Blob([r.txt],{type:mime}),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=FN;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000)}
+function cnt(r){return r.n+(r.n===1?" lembrete pronto.":" lembretes prontos.")}
 function mk(){var r=build();if(!r.n){im.textContent="Não há nada para lembrar neste período.";return null}return r}
+/* Android: um só botão (descarrega uma vez e abre-se pela notificação), sem ficheiros repetidos */
+if(isA){go.textContent="Adicionar ao calendário";dlb.hidden=true;dlb.style.display="none"}
 go.onclick=function(){var r=mk();if(!r)return;
- try{var f=new File([r.txt],FN,{type:"text/calendar"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Lembretes"}).then(function(){ok(r)}).catch(function(e){if(e&&e.name==="AbortError")return;save(r);ok(r)});return}
- }catch(e){}
- save(r);ok(r)};
-dlb.onclick=function(){var r=mk();if(!r)return;save(r);ok(r)};
+ if(isA){save(r,"text/calendar");im.textContent=cnt(r)+" Toca em «Abrir» na notificação da transferência e escolhe o Calendário.";return}
+ save(r,"text/calendar;charset=utf-8");im.textContent=cnt(r)+" Escolhe «Adicionar tudo» no Calendário."};
+dlb.onclick=function(){var r=mk();if(!r)return;save(r,"application/octet-stream");im.textContent=cnt(r)+(isI?" Ficheiro guardado na app Ficheiros (Transferências).":" Ficheiro guardado nas transferências.")};
 })();
 
 /* ===== App instalável (PWA): regista o service worker para funcionar offline ===== */
